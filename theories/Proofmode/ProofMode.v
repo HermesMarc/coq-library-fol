@@ -1175,6 +1175,8 @@ Ltac fspecialize' T A := tryif is_hyp T then fspecialize_list T A else fspeciali
 Tactic Notation "fspecialize" "(" constr(H) constr(x1) ")" := fspecialize' H constr:([x1]).
 Tactic Notation "fspecialize" "(" constr(H) constr(x1) constr(x2) ")" := fspecialize' H constr:([x1; x2]).
 Tactic Notation "fspecialize" "(" constr(H) constr(x1) constr(x2) constr(x3) ")" :=  fspecialize' H constr:([x1;x2;x3]).
+Tactic Notation "fspecialize" "(" constr(H) constr(x1) constr(x2) constr(x3) constr(x4) ")" :=  fspecialize' H constr:([x1;x2;x3;x4]).
+Tactic Notation "fspecialize" "(" constr(H) constr(x1) constr(x2) constr(x3) constr(x4) constr(x5) ")" :=  fspecialize' H constr:([x1;x2;x3;x4;x5]).
 
 Tactic Notation "fspecialize" constr(H) "with" constr(x1) := fspecialize' H constr:([x1]).
 Tactic Notation "fspecialize" constr(H) "with" constr(x1) constr(x2) := fspecialize' H constr:([x1;x2]).
@@ -1345,11 +1347,15 @@ Tactic Notation "feapply" constr(T) := make_compatible ltac:(feapply' T constr:(
 Tactic Notation "feapply" "(" constr(T) constr(x1) ")" := make_compatible ltac:(feapply' T constr:([x1])).
 Tactic Notation "feapply" "(" constr(T) constr(x1) constr(x2) ")" := make_compatible ltac:(feapply' T constr:([x1;x2])).
 Tactic Notation "feapply" "(" constr(T) constr(x1) constr(x2) constr(x3) ")" := make_compatible ltac:(feapply' T constr:([x1;x2;x3])).
+Tactic Notation "feapply" "(" constr(T) constr(x1) constr(x2) constr(x3) constr(x4) ")" := make_compatible ltac:(feapply' T constr:([x1;x2;x3;x4])).
+Tactic Notation "feapply" "(" constr(T) constr(x1) constr(x2) constr(x3) constr(x4) constr(x5) ")" := make_compatible ltac:(feapply' T constr:([x1;x2;x3;x4;x5])).
 
 Tactic Notation "fapply" constr(T) := make_compatible ltac:(fapply' T constr:([] : list form)).
 Tactic Notation "fapply" "(" constr(T) constr(x1) ")" := make_compatible ltac:(fapply' T constr:([x1])).
 Tactic Notation "fapply" "(" constr(T) constr(x1) constr(x2) ")" := make_compatible ltac:(fapply' T constr:([x1;x2])).
 Tactic Notation "fapply" "(" constr(T) constr(x1) constr(x2) constr(x3) ")" := make_compatible ltac:(fapply' T constr:([x1;x2;x3])).
+Tactic Notation "fapply" "(" constr(T) constr(x1) constr(x2) constr(x3) constr(x4) ")" := make_compatible ltac:(fapply' T constr:([x1;x2;x3;x4])).
+Tactic Notation "fapply" "(" constr(T) constr(x1) constr(x2) constr(x3) constr(x4) constr(x5) ")" := make_compatible ltac:(fapply' T constr:([x1;x2;x3;x4;x5])).
 
 Tactic Notation "feapply_light" constr(T) := make_compatible_light ltac:(feapply' T constr:([] : list form)).
 
@@ -1692,6 +1698,9 @@ Tactic Notation "fdestruct" constr(T) "as" constr(pat) := fdestruct' T constr:([
 Tactic Notation "fdestruct" "(" constr(T) constr(x1) ")" "as" constr(pat) := fdestruct' T constr:([x1]) pat.
 Tactic Notation "fdestruct" "(" constr(T) constr(x1) constr(x2) ")" "as" constr(pat) := fdestruct' T constr:([x1;x2]) pat.
 Tactic Notation "fdestruct" "(" constr(T) constr(x1) constr(x2) constr(x3) ")" "as" constr(pat) := fdestruct' T constr:([x1;x2;x3]) pat.
+Tactic Notation "fdestruct" "(" constr(T) constr(x1) constr(x2) constr(x3) constr(x4) ")" "as" constr(pat) := fdestruct' T constr:([x1;x2;x3;x4]) pat.
+Tactic Notation "fdestruct" "(" constr(T) constr(x1) constr(x2) constr(x3) constr(x4) constr(x5) ")" "as" constr(pat) := fdestruct' T constr:([x1;x2;x3;x4;x5]) pat.
+Tactic Notation "fdestruct" "(" constr(T) constr(x1) constr(x2) constr(x3) constr(x4) constr(x5) constr(x6) ")" "as" constr(pat) := fdestruct' T constr:([x1;x2;x3;x4;x5;x6]) pat.
 
 (* Now that we have fdestruct, we can build a fancy [eapply in as] tactic *)
 Tactic Notation "feapply" constr(T_imp) "in" constr(T_hyp) "as" constr(pat) := feapply_in T_imp constr:([] : list form) T_hyp; try fdestruct T_hyp as pat.
@@ -2217,11 +2226,15 @@ Tactic Notation "frewrite" constr(T) := make_compatible ltac:(frewrite' T constr
 Tactic Notation "frewrite" "(" constr(T) constr(x1) ")" := make_compatible ltac:(frewrite' T constr:([x1]) constr:(false)).
 Tactic Notation "frewrite" "(" constr(T) constr(x1) constr(x2) ")" := make_compatible ltac:(frewrite' T constr:([x1;x2]) constr:(false)).
 Tactic Notation "frewrite" "(" constr(T) constr(x1) constr(x2) constr(x3) ")" := make_compatible ltac:(frewrite' T constr:([x1;x2;x3]) constr:(false)).
+Tactic Notation "frewrite" "(" constr(T) constr(x1) constr(x2) constr(x3) constr(x4) ")" := make_compatible ltac:(frewrite' T constr:([x1;x2;x3;x4]) constr:(false)).
+Tactic Notation "frewrite" "(" constr(T) constr(x1) constr(x2) constr(x3) constr(x4) constr(x5) ")" := make_compatible ltac:(frewrite' T constr:([x1;x2;x3;x4;x5]) constr:(false)).
 
 Tactic Notation "frewrite" "<-" constr(T) := make_compatible ltac:(frewrite' T constr:([] : list form) constr:(true)).
 Tactic Notation "frewrite" "<-" "(" constr(T) constr(x1) ")" := make_compatible ltac:(frewrite' T constr:([x1]) constr:(true)).
 Tactic Notation "frewrite" "<-" "(" constr(T) constr(x1) constr(x2) ")" := make_compatible ltac:(frewrite' T constr:([x1;x2]) constr:(true)).
 Tactic Notation "frewrite" "<-" "(" constr(T) constr(x1) constr(x2) constr(x3) ")" := make_compatible ltac:(frewrite' T constr:([x1;x2;x3]) constr:(true)).
+Tactic Notation "frewrite" "<-" "(" constr(T) constr(x1) constr(x2) constr(x3) constr(x4) ")" := make_compatible ltac:(frewrite' T constr:([x1;x2;x3;x4]) constr:(true)).
+Tactic Notation "frewrite" "<-" "(" constr(T) constr(x1) constr(x2) constr(x3) constr(x4) constr(x5) ")" := make_compatible ltac:(frewrite' T constr:([x1;x2;x3;x4;x5]) constr:(true)).
 
 
 
