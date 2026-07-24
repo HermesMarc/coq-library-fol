@@ -1530,6 +1530,15 @@ Tactic Notation "fassert" constr(phi) "as" constr(H) := (make_compatible ltac:(f
 Tactic Notation "fassert" constr(phi) "by" tactic(tac) := (make_compatible ltac:(fassert' phi)); [tac | fintro].
 Tactic Notation "fassert" constr(phi) "as" constr(H) "by" tactic(tac) := (make_compatible ltac:(fassert' phi)); [tac | fintro_pat H].
 
+(* Assert a copy of a context hypothesis under a new name.  Useful before
+ * an instantiating [fdestruct "H"], which consumes the hypothesis [H]. *)
+Tactic Notation "fcopy" constr(T) "as" constr(name) :=
+  let Hc := fresh "Hcopy" in
+  make_compatible ltac:(fun C => turn_into_hypothesis T Hc C);
+  let phi := get_form_hyp Hc in
+  (make_compatible ltac:(fassert' phi)); [ exact Hc | fintro_pat name ];
+  clear Hc.
+
 
 
 
