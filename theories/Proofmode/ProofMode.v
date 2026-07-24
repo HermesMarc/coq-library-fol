@@ -2059,9 +2059,18 @@ Ltac repeat_n n tac := match n with 0 => idtac | S ?n' => tac; repeat_n n' tac e
 Ltac frewrite' T A back ::= fun contxt =>
   let H := fresh "H" in
   turn_into_hypothesis T H contxt;
-  fspecialize_list H A; 
-  instantiate_evars H; 
+  fspecialize_list H A;
+  instantiate_evars H;
   simpl_subst H;
+
+  (* If `T` was a lemma stated over a sub-context of the goal's context
+   * (e.g. an axiom-list lemma used inside a proof that has additional
+   * named hypotheses), `H` lives in that sub-context. Weaken it to the
+   * goal's context, so that the `apply H` in the backwards-rewrite case
+   * works; the forward case goes through `fapply` which weakens itself. *)
+  try (match goal with
+  | [ |- @prv _ _ _ _ ?C _ ] => eapply (Weak (B := C)) in H; [| solve_list_incl]
+  end);
 
   (* For some reason the match below binds `_t` and `_t'` to terms
    * with unfolded constants (like `zero` in PA). This messes up
