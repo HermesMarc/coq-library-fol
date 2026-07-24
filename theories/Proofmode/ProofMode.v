@@ -1644,10 +1644,14 @@ Ltac fdestruct' T A pat :=
     assert (H := T);
     let s := get_form_hyp H in
     match goal with
-    | [ |- prv ?C ?t ] => enough (C ⊢ (s → t)) as X by (feapply X; feapply H)
-    | [ |- tprv ?C ?t ] => enough (C ⊩ (s → t)) as X by (feapply X; feapply H)
-    | [ |- pm ?C ?t ] => enough (pm C (s → t)) as X by (feapply X; feapply H)
-    | [ |- tpm ?C ?t ] => enough (tpm C (s → t)) as X by (feapply X; feapply H)
+    (* Discharging the [s] premise with [feapply H] fails if [s] is
+     * itself quantified (the quantifier-stripping in [feapply] cannot
+     * unify then), so first try to use [H] directly, weakening its
+     * context to the goal's context if necessary. *)
+    | [ |- prv ?C ?t ] => enough (C ⊢ (s → t)) as X by (feapply X; first [exact H | eapply Weak; [exact H | solve_list_incl] | feapply H])
+    | [ |- tprv ?C ?t ] => enough (C ⊩ (s → t)) as X by (feapply X; first [exact H | eapply Weak; [exact H | solve_list_incl] | feapply H])
+    | [ |- pm ?C ?t ] => enough (pm C (s → t)) as X by (feapply X; first [exact H | eapply Weak; [exact H | solve_list_incl] | feapply H])
+    | [ |- tpm ?C ?t ] => enough (tpm C (s → t)) as X by (feapply X; first [exact H | eapply Weak; [exact H | solve_list_incl] | feapply H])
     end;
     fintro "?"; fdestruct' 0 A pat; clear H
   )
