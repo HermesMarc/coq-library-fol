@@ -55,6 +55,15 @@ Proofmode/DemoPA.v
 Proofmode/DemoZF.v
 Proofmode/DemoMinZF.v
 
+BetaFunction/Basics.v
+BetaFunction/Division.v
+BetaFunction/Coprime.v
+BetaFunction/Sets.v
+BetaFunction/Beta.v
+BetaFunction/Cantor.v
+BetaFunction/BetaTheorems.v
+BetaFunction/Roadmap.v
+
 Incompleteness/Abstract.v
 Incompleteness/Axiomatisations.v
 Incompleteness/PA_incompleteness.v
