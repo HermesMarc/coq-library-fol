@@ -105,6 +105,7 @@ Tennenbaum/Variants.v
 Tennenbaum/Abstract_coding.v
 
 ConstructiveTennenbaum/Delta0.v
+ConstructiveTennenbaum/Delta0_dec.v
 
 ModelTheory/DCPre.v
 ModelTheory/LogicalPrinciples.v
