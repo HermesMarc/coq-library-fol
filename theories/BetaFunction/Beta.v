@@ -71,7 +71,8 @@ Proof.
   fstart. fintros "a". fexists a. fexists a. fexists zero. fsplit.
   - frewrite (ax_mult_zero (a ⊗ one ⊕ one)). frewrite (ax_add_zero a).
     fapply ax_refl.
-  - fexists zero. frewrite (mul_1_r a). fapply ax_refl.
+  - fexists zero. frewrite (mul_1_r a). frewrite (add_O_r (σ a)).
+    frewrite (add_S_r a zero). fapply ax_succ_congr. fapply add_O_r.
 Qed.
 
 Lemma Rem_inj : BF ⊢ << ∀' x d r1 r2, Rem x d r1 → Rem x d r2 → (r1 == r2).
@@ -88,9 +89,7 @@ Qed.
 Fact beta_bound' : BF ⊢ << ∀' X N i r, beta' X N i r → (r ≤ X).
 Proof.
   fstart. fintros "X" "N" "i" "r" "H". fdestruct "H" as "[q [Hq Hr]]".
-  fexists (q ⊗ (N ⊗ σ i ⊕ one)).
-  feapply ax_trans. fapply (add_comm r (q ⊗ (N ⊗ σ i ⊕ one))).
-  feapply ax_sym. ctx.
+  fexists (q ⊗ (N ⊗ σ i ⊕ one)). frewrite "Hq". fapply add_comm.
 Qed.
 
 (* Adding a multiple of the modulus (indeed of any multiple [m] of [d])
@@ -150,10 +149,10 @@ Proof.
     ∃' D, (∀' i, (i ≤ L) → (modulus N' i <d D)) ∧ coprime e D))).
   - fintros "Hcop". fexists (u ⊗ one ⊕ one). fsplit.
     + fintros "i" "Hi". fdestruct "Hi" as "[k Hk]".
-      fdestruct (add_eq_O i k) as "[Ei Ek]". { ctx. }
+      fdestruct (add_eq_O i k) as "[Ei Ek]". { fapply ax_sym. ctx. }
       fexists (one). frewrite "Ei".
       frewrite (mul_1_r (u ⊗ one ⊕ one)). fapply ax_refl.
-    + fapply ("Hcop" zero). fexists zero. fapply ax_add_zero.
+    + fapply ("Hcop" zero). fexists zero. fapply ax_sym. fapply ax_add_zero.
   - fintros "L" "IH" "Hcop".
     fdestruct "IH" as "[D [Hdvd HcD]]".
     { fintros "i" "Hi". fapply ("Hcop" i). fdestruct "Hi" as "[k Hk]".
@@ -162,15 +161,15 @@ Proof.
     + fintros "i" "Hi". fdestruct "Hi" as "[k Hk]".
       fdestruct (zero_or_succ k) as "[E|[k' E]]".
       * fassert (<< i == σ L) as "Ei".
-        { frewrite <- "Hk". frewrite "E". feapply ax_sym. fapply (add_O_r i). }
+        { frewrite "Hk". frewrite "E". fapply ax_sym. fapply (add_O_r i). }
         fexists D. frewrite "Ei". fapply (mul_comm D (u ⊗ σ (σ L) ⊕ one)).
       * fapply (divides_transitivity D (u ⊗ σ i ⊕ one) (D ⊗ (u ⊗ σ (σ L) ⊕ one))).
         { fapply ("Hdvd" i). fexists k'. fapply ax_succ_inj.
-          frewrite <- (add_S_r i k'). frewrite <- "E". ctx. }
+          frewrite "Hk". frewrite "E". fapply add_S_r. }
         { fexists (u ⊗ σ (σ L) ⊕ one). fapply ax_refl. }
     + fapply (coprime_product e D (u ⊗ σ (σ L) ⊕ one)).
       { ctx. }
-      { fapply ("Hcop" (σ L)). fexists zero. fapply (add_O_r (σ L)). }
+      { fapply ("Hcop" (σ L)). fexists zero. fapply ax_sym. fapply (add_O_r (σ L)). }
 Qed.
 
 (* Chinese Remainder Theorem, specialised to the beta-coding situation.
@@ -188,9 +187,9 @@ Proof.
   - (* base case: L = 0 *)
     fintros "a" "Hres" "Hcop".
     fdestruct ("Hres" zero) as "[r [Hr HQ]]".
-    { fexists zero. fapply ax_add_zero. }
+    { fexists zero. fapply ax_sym. fapply ax_add_zero. }
     fexists r. fintros "i" "Hi". fdestruct "Hi" as "[k Hk]".
-    fdestruct (add_eq_O i k) as "[Ei Ek]". { ctx. }
+    fdestruct (add_eq_O i k) as "[Ei Ek]". { fapply ax_sym. ctx. }
     frewrite "Ei".
     fexists r. fsplit.
     + fexists zero. fsplit.
@@ -214,16 +213,15 @@ Proof.
           fapply ax_refl. }
         fexists r. fsplit. { ctx. } fsplit.
         + fintros "?". fapply "Htar1". fapply (lt_trans i L (σ L)). ctx.
-          fexists zero. frewrite (add_S_r L zero). frewrite (add_O_r L).
-          fapply ax_refl.
+          fexists zero. fapply ax_sym. fapply add_O_r.
         + fintros "HeqL". fexfalso. fapply (le_lt_absurd i L).
-          { fexists zero. frewrite "HeqL". fapply (add_O_r L). }
+          { fexists zero. frewrite "HeqL". fapply ax_sym. fapply (add_O_r L). }
           { ctx. }
       - fexists aL. fsplit.
         { frewrite "Heq". ctx. }
         fsplit.
         + fintros "HiL". fexfalso. fapply (le_lt_absurd i L).
-          { fexists zero. frewrite "Heq". fapply (add_O_r L). }
+          { fexists zero. frewrite "Heq". fapply ax_sym. fapply (add_O_r L). }
           { ctx. }
         + fintros "?". fapply ax_refl.
       - fexfalso. fapply (le_lt_absurd L i). ctx. ctx. }
@@ -237,9 +235,9 @@ Proof.
       fapply (coprime_symmetry (u ⊗ σ i ⊕ one) (u ⊗ σ (σ L) ⊕ one)).
       fapply ("Hcop" i (σ L)). fsplit.
       { fapply (le_lt_S i L). ctx. }
-      { fexists zero. fapply (add_O_r (σ L)). } }
+      { fexists zero. fapply ax_sym. fapply (add_O_r (σ L)). } }
     fdestruct ("Hres" (σ L)) as "[aSL [HaSLlt [HaSLtar1 HaSLtar2]]]".
-    { fexists zero. fapply (add_O_r (σ L)). }
+    { fexists zero. fapply ax_sym. fapply (add_O_r (σ L)). }
     fassert (<< aSL == a) as "EaSL". { fapply "HaSLtar2". fapply ax_refl. }
     fdestruct (crt_extend x0 D (u ⊗ σ (σ L)) a) as "[t Ht]".
     { fapply (coprime_symmetry (u ⊗ σ (σ L) ⊕ one) D). ctx. }
@@ -248,7 +246,7 @@ Proof.
     fdestruct (zero_or_succ ki) as "[E|[ki' E]]".
     + (* i = S L: the top position gets the new value a *)
       fassert (<< i == σ L) as "Ei".
-      { frewrite <- "Hki". frewrite "E". feapply ax_sym. fapply (add_O_r i). }
+      { frewrite "Hki". frewrite "E". fapply ax_sym. fapply (add_O_r i). }
       frewrite "Ei".
       fexists a. fsplit.
       { ctx. }
@@ -256,8 +254,8 @@ Proof.
       { fintros "HSL". fexfalso. fapply (lt_irrefl (σ L)). ctx. }
       { fintros "?". fapply ax_refl. }
     + (* i ≤ L: the value is preserved from x0 *)
-      fassert (<< i ⊕ ki' == L) as "HiL'".
-      { fapply ax_succ_inj. frewrite <- (add_S_r i ki'). frewrite <- "E". ctx. }
+      fassert (<< L == i ⊕ ki') as "HiL'".
+      { fapply ax_succ_inj. frewrite "Hki". frewrite "E". fapply add_S_r. }
       fdestruct ("Hx0" i) as "[r [Hrem [HQ1 HQ2]]]".
       { fexists ki'. ctx. }
       fexists r. fsplit.
@@ -273,13 +271,11 @@ Proof.
         - frewrite "Heq".
           fassert (<< r == aL) as "Er". { fapply "HQ2". ctx. }
           frewrite "Er".
-          fapply "HaLbeta". fexists zero. frewrite (add_S_r L zero).
-          frewrite (add_O_r L). fapply ax_refl.
+          fapply "HaLbeta". fexists zero. fapply ax_sym. fapply add_O_r.
         - fexfalso. fapply (le_lt_absurd L i). { fexists ki'. ctx. } { ctx. } }
       { fintros "HiSL". fexfalso. fapply (le_lt_absurd L (σ L)).
         { fexists ki'. frewrite <- "HiSL". ctx. }
-        { fexists zero. frewrite (add_S_r L zero). frewrite (add_O_r L).
-          fapply ax_refl. } }
+        { fexists zero. fapply ax_sym. fapply add_O_r. } }
 Qed.
 
 Theorem beta_coding' : BF ⊢ << ∀' L X N a, ∃' N' X',
@@ -296,23 +292,23 @@ Proof.
       { fapply (lt_le_trans r u (u ⊗ σ i ⊕ one)).
         { fapply (le_lt_trans r X u). fapply (beta_bound' X N i r). ctx. ctx. }
         { fapply (le_trans u (u ⊗ σ i) (u ⊗ σ i ⊕ one)).
-          { fapply (le_mul_r u (σ i)). fexists i. fapply ax_add_zero. }
+          { fapply (le_mul_r u (σ i)). fexists i. frewrite (add_one_l i). fapply ax_refl. }
           { fapply (le_add_r (u ⊗ σ i) (one)). } } }
       fsplit.
       { fintros "?". ctx. }
       { fintros "HeqL". fexfalso. fapply (le_lt_absurd i L).
-        { fexists zero. frewrite "HeqL". fapply (add_O_r L). }
+        { fexists zero. frewrite "HeqL". fapply ax_sym. fapply (add_O_r L). }
         { ctx. } }
     - fexists a. fsplit.
       { frewrite "Heq".
         fapply (lt_le_trans a u (u ⊗ σ L ⊕ one)).
         { ctx. }
         { fapply (le_trans u (u ⊗ σ L) (u ⊗ σ L ⊕ one)).
-          { fapply (le_mul_r u (σ L)). fexists L. fapply ax_add_zero. }
+          { fapply (le_mul_r u (σ L)). fexists L. frewrite (add_one_l L). fapply ax_refl. }
           { fapply (le_add_r (u ⊗ σ L) (one)). } } }
       fsplit.
       { fintros "HL". fexfalso. fapply (le_lt_absurd i L).
-        { fexists zero. frewrite "Heq". fapply (add_O_r L). }
+        { fexists zero. frewrite "Heq". fapply ax_sym. fapply (add_O_r L). }
         { ctx. } }
       { fintros "?". fapply ax_refl. }
     - fexfalso. fapply (le_lt_absurd L i). ctx. ctx. }
@@ -330,7 +326,7 @@ Proof.
     { fapply "HQ1". ctx. }
     { ctx. }
   - fdestruct ("HX'" L) as "[r [Hrem [HQ1 HQ2]]]".
-    { fexists zero. fapply (add_O_r L). }
+    { fexists zero. fapply ax_sym. fapply (add_O_r L). }
     fassert (<< r == a) as "Er". { fapply "HQ2". fapply ax_refl. }
     frewrite <- "Er". ctx.
 Qed.

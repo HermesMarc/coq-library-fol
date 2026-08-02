@@ -55,26 +55,24 @@ Lemma exists_all_divisors : BF ⊢ << ∀' n, ∃' N, all_divisors n N.
 Proof.
   fstart. fapply ((ax_induction (<< Free n, ∃' N, all_divisors n N))).
   - fexists (one). fsplit.
-    + fexists zero. fapply ax_add_zero.
+    + fexists zero. fapply ax_sym. fapply add_O_r.
     + fintros "i" "[H1 H2]". fexfalso.
       fdestruct "H1" as "[a H1]". fdestruct "H2" as "[b H2]".
-      fapply (S_O (a ⊕ b)). frewrite <- (add_S_l a b).
-      feapply ax_trans. feapply ax_add_congr.
-      feapply ax_trans. feapply ax_sym. fapply (ax_add_zero (σ a)). fapply "H1".
-      fapply ax_refl. fapply "H2".
+      fapply (S_O (a ⊕ b)). frewrite <- (ax_add_rec b a).
+      frewrite <- (add_one_l a). frewrite <- "H1". fapply ax_sym. ctx.
   - fintros "n" "IH". fdestruct "IH" as "[N [[N' H1] H2]]".
     fexists (N ⊗ σ n). fsplit.
     + fapply (mul_pos N (σ n)).
       * fexists N'. ctx.
-      * fexists n. fapply ax_add_zero.
+      * fexists n. frewrite (add_one_l n). fapply ax_refl.
     + fintros "i" "[Hi Hle]". fdestruct "Hle" as "[k Hk]".
       fdestruct (zero_or_succ k) as "[E|[k' E]]".
       * fassert (<< i == σ n) as "Ei".
-        { frewrite <- "Hk". frewrite "E". feapply ax_sym. fapply (add_O_r i). }
+        { frewrite "Hk". frewrite "E". fapply ax_sym. fapply (add_O_r i). }
         fexists N. frewrite "Ei". fapply mul_comm.
       * fdestruct ("H2" i) as "[m Hm]".
         { fsplit. ctx. fexists k'. fapply ax_succ_inj.
-          frewrite <- (add_S_r i k'). frewrite <- "E". ctx. }
+          frewrite "Hk". frewrite "E". fapply add_S_r. }
         fexists (m ⊗ σ n). frewrite "Hm". fapply (mul_assoc i m (σ n)).
 Qed.
 
@@ -98,12 +96,12 @@ Proof.
       frewrite (mul_O_r k). fapply ax_mult_zero. }
     fdestruct (mul_pos (i ⊗ (i ⊕ k)) N') as "[x2 Hx2]".
     { fapply (mul_pos i (i ⊕ k)).
-      { fexists i'. frewrite "Ei". fapply ax_add_zero. }
-      { fexists (i' ⊕ k). frewrite (ax_add_zero (σ (i' ⊕ k))).
-        frewrite <- (add_S_l i' k). frewrite <- "Ei". fapply ax_refl. } }
-    { fexists N''. frewrite "EN". fapply ax_add_zero. }
+      { fexists i'. frewrite "Ei". frewrite (add_one_l i'). fapply ax_refl. }
+      { fexists (i' ⊕ k). frewrite (add_one_l (i' ⊕ k)).
+        frewrite "Ei". fapply ax_add_rec. } }
+    { fexists N''. frewrite "EN". frewrite (add_one_l N''). fapply ax_refl. }
     fassert (<< (i ⊗ (i ⊕ k)) ⊗ N' == σ x2) as "Ex2".
-    { feapply ax_trans. feapply ax_sym. fapply "Hx2". fapply ax_add_zero. }
+    { frewrite "Hx2". frewrite (add_one_l x2). fapply ax_refl. }
     fapply (coprime_symmetry (N ⊗ (i ⊕ k) ⊕ one) (N ⊗ i ⊕ one)).
     fsplit.
     { fapply (pos_add_1 (N ⊗ i)). }
@@ -155,12 +153,13 @@ Proof.
   fstart. fintros "i" "j" "n" "N". fintros "H" "[Hij Hjn]".
   fdestruct "H" as "[H1 H2]".
   fdestruct "Hij" as "[m Hm]".
-  fassert (<< j == i ⊕ σ m) as "Ej". { feapply ax_sym. fapply "Hm". }
+  fassert (<< j == i ⊕ σ m) as "Ej".
+  { frewrite "Hm". frewrite (add_S_r i m). fapply ax_add_rec. }
   frewrite "Ej".
   fapply (coprime_neighbour i (σ m) N).
   fapply ("H2" (σ m)).
   fsplit.
-  - fexists m. fapply ax_add_zero.
+  - fexists m. frewrite (add_one_l m). fapply ax_refl.
   - fapply (le_trans (σ m) j n).
     + fexists i. frewrite "Ej". fapply add_comm.
     + ctx.
@@ -176,20 +175,20 @@ Proof.
     fapply (lt_of_S_le a N). fapply (divides_leq (σ a) N).
     { fexists N'. ctx. }
     fapply ("H2" (σ a)). fsplit.
-    { fexists a. fapply ax_add_zero. }
+    { fexists a. frewrite (add_one_l a). fapply ax_refl. }
     fapply (le_trans (σ a) (σ L ⊗ σ a) ((σ L ⊗ σ a) ⊗ σ b)).
-    { fapply (le_mul_l (σ a) (σ L)). fexists L. fapply ax_add_zero. }
-    { fapply (le_mul_r (σ L ⊗ σ a) (σ b)). fexists b. fapply ax_add_zero. }
+    { fapply (le_mul_l (σ a) (σ L)). fexists L. frewrite (add_one_l L). fapply ax_refl. }
+    { fapply (le_mul_r (σ L ⊗ σ a) (σ b)). fexists b. frewrite (add_one_l b). fapply ax_refl. }
   - fsplit.
     + (* b ≺ N *)
       fapply (lt_of_S_le b N). fapply (divides_leq (σ b) N).
       { fexists N'. ctx. }
       fapply ("H2" (σ b)). fsplit.
-      { fexists b. fapply ax_add_zero. }
+      { fexists b. frewrite (add_one_l b). fapply ax_refl. }
       fapply (le_mul_l (σ b) (σ L ⊗ σ a)).
       fapply (mul_pos (σ L) (σ a)).
-      { fexists L. fapply ax_add_zero. }
-      { fexists a. fapply ax_add_zero. }
+      { fexists L. frewrite (add_one_l L). fapply ax_refl. }
+      { fexists a. frewrite (add_one_l a). fapply ax_refl. }
     + (* all_divisors L N *)
       fsplit.
       { fexists N'. ctx. }
@@ -200,8 +199,8 @@ Proof.
       fapply (le_trans L (σ L) ((σ L ⊗ σ a) ⊗ σ b)).
       { fapply (lt_le L (σ L)). fapply (lt_S_diag L). }
       fapply (le_trans (σ L) (σ L ⊗ σ a) ((σ L ⊗ σ a) ⊗ σ b)).
-      { fapply (le_mul_r (σ L) (σ a)). fexists a. fapply ax_add_zero. }
-      { fapply (le_mul_r (σ L ⊗ σ a) (σ b)). fexists b. fapply ax_add_zero. }
+      { fapply (le_mul_r (σ L) (σ a)). fexists a. frewrite (add_one_l a). fapply ax_refl. }
+      { fapply (le_mul_r (σ L ⊗ σ a) (σ b)). fexists b. frewrite (add_one_l b). fapply ax_refl. }
 Qed.
 
 End Sets.

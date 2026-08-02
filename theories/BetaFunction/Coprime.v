@@ -58,20 +58,25 @@ Proof.
   { fapply le_add_l. }
   { fapply (lt_le_trans (x1 ⊕ x2) (σ (x1 ⊕ x2)) (σ (x1 ⊕ x2) ⊗ n1)).
     fapply (lt_S_diag (x1 ⊕ x2)).
-    fapply (le_mul_r (σ (x1 ⊕ x2)) n1). fexists n1'. frewrite "E1". fapply ax_add_zero. }
+    fapply (le_mul_r (σ (x1 ⊕ x2)) n1). fexists n1'. frewrite "E1".
+    frewrite (add_one_l n1'). fapply ax_refl. }
   fdestruct (le_lt_trans x1 (x1 ⊕ x2) (σ (x1 ⊕ x2) ⊗ n2)) as "[k2 Hk2]".
   { fapply le_add_r. }
   { fapply (lt_le_trans (x1 ⊕ x2) (σ (x1 ⊕ x2)) (σ (x1 ⊕ x2) ⊗ n2)).
     fapply (lt_S_diag (x1 ⊕ x2)).
     fapply (le_mul_r (σ (x1 ⊕ x2)) n2). fexists n2'. ctx. }
   fsplit.
-  - fexists n1'. frewrite "E1". fapply ax_add_zero.
+  - fexists n1'. frewrite "E1". frewrite (add_one_l n1'). fapply ax_refl.
   - fexists (σ k1). fexists (σ k2).
     fassert (<< n2 ⊗ σ k1 ⊕ n2 ⊗ x2 == n1 ⊗ σ k2 ⊕ n1 ⊗ x1) as "Key".
     { frewrite <- (mul_add_distr_l n2 (σ k1) x2).
       frewrite <- (mul_add_distr_l n1 (σ k2) x1).
       frewrite (add_comm (σ k1) x2). frewrite (add_comm (σ k2) x1).
-      frewrite "Hk1". frewrite "Hk2".
+      (* [Hk1 : σ(x1⊕x2)⊗n1 == σ x2 ⊕ k1] now, so line the sum up as
+         [σ x2 ⊕ k1] before using it. *)
+      frewrite (add_S_r x2 k1). frewrite <- (ax_add_rec k1 x2).
+      frewrite (add_S_r x1 k2). frewrite <- (ax_add_rec k2 x1).
+      frewrite <- "Hk1". frewrite <- "Hk2".
       frewrite (mul_comm n2 (σ (x1 ⊕ x2) ⊗ n1)).
       frewrite (mul_comm n1 (σ (x1 ⊕ x2) ⊗ n2)).
       frewrite (mul_assoc (σ (x1 ⊕ x2)) n1 n2).

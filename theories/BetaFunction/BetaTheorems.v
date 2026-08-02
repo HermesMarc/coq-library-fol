@@ -158,11 +158,16 @@ Proof.
       frewrite E1.
       assert (E2 := num_add_homomorphism p Basics.FAeq_BF (b * S i) 1). cbn [num] in E2.
       frewrite E2.
-      assert (E3 := num_add_homomorphism p Basics.FAeq_BF (f i) (S (b * S i + 1 - f i - 1))).
+      (* [≺] is now [PAlt]: the goal is [modulus == σ (num (f i)) ⊕ k], so
+         the successor sits on [f i] rather than on the witness. *)
+      assert (E3 := num_add_homomorphism p Basics.FAeq_BF (S (f i)) (b * S i + 1 - f i - 1)).
       cbn [num] in E3.
       frewrite E3.
-      replace (f i + S (b * S i + 1 - f i - 1)) with (b * S i + 1) by lia.
-      fapply ax_refl.
+      (* [cbn] has already pushed the successor outwards, so what is left is
+         two [nat]-level identities plus [num (S x) = σ (num x)]. *)
+      replace (f i + (b * S i + 1 - f i - 1)) with (b * S i) by lia.
+      replace (b * S i + 1) with (S (b * S i)) by lia.
+      cbn [num]. fapply ax_refl.
 Qed.
 
 (*  Is there a code (i.e. sequence) which tells us exactly when
@@ -180,8 +185,7 @@ Proof.
     { fexists X. fexists N. fsplit. ctx. fexists q. fsplit.
       { feapply ax_trans. fapply "Hq". fapply ax_add_congr. fapply ax_refl. ctx. }
       { fdestruct "Hlt" as "[k Hk]". fexists k.
-        feapply ax_trans. feapply ax_add_congr. feapply ax_sym. fapply "E".
-        fapply ax_refl. fapply "Hk". } }
+        frewrite "Hk". frewrite "E". fapply ax_refl. } }
     fdestruct "Hx" as "[X2 [N2 [HC2 HRem2]]]".
     fdestruct (Cantor_inj2 c X X2 N N2) as "[EX EN]". { ctx. } { ctx. }
     fapply (S_O x).
@@ -195,8 +199,7 @@ Proof.
     { fexists n. fexists X. fexists N. fsplit. ctx. fexists q. fsplit.
       { feapply ax_trans. fapply "Hq". fapply ax_add_congr. fapply ax_refl. ctx. }
       { fdestruct "Hlt" as "[k Hk]". fexists k.
-        feapply ax_trans. feapply ax_add_congr. feapply ax_sym. fapply "E".
-        fapply ax_refl. fapply "Hk". } }
+        frewrite "Hk". frewrite "E". fapply ax_refl. } }
     fdestruct (Cantor_inj2 c X X2 N N2) as "[EX EN]". { ctx. } { ctx. }
     fapply (S_O n).
     feapply ax_trans. feapply ax_sym. fapply "E".

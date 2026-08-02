@@ -44,14 +44,13 @@ Let lt_irrefl := Basics.lt_irrefl p.
 
 (* Helper for the successor case of [division_theorem]: from [r ≠ y] and
    [r + k = y] we can step the witness up to [σ r]. *)
-Lemma neq_le : BF ⊢ << ∀' k r y, ¬ (r == y) → (r ⊕ k == y) → ∃' k', σ r ⊕ k' == y.
+Lemma neq_le : BF ⊢ << ∀' k r y, ¬ (r == y) → (y == r ⊕ k) → ∃' k', y == σ r ⊕ k'.
 Proof.
-  fstart. fapply ((ax_induction (<< Free k, ∀' r y, ¬ (r == y) → (r ⊕ k == y) → (∃' k', σ r ⊕ k' == y)))).
-  - fintros "r" "y" "H1" "H2". fexfalso. fapply "H1". frewrite <- (ax_add_zero r).
-    frewrite (add_comm zero r). ctx.
+  fstart. fapply ((ax_induction (<< Free k, ∀' r y, ¬ (r == y) → (y == r ⊕ k) → (∃' k', y == σ r ⊕ k')))).
+  - fintros "r" "y" "H1" "H2". fexfalso. fapply "H1".
+    frewrite "H2". fapply ax_sym. fapply add_O_r.
   - fintros "k" "IH" "r" "y". fintros "H1" "H2". fexists k.
-    frewrite <- "H2". frewrite (ax_add_rec k r). frewrite (add_comm r (σ k)).
-    frewrite (ax_add_rec r k). frewrite (add_comm k r). fapply ax_refl.
+    frewrite "H2". frewrite (add_S_r r k). fapply ax_sym. fapply ax_add_rec.
 Qed.
 
 (* Euclidean division in the ≤-formulation, by induction on the
@@ -62,14 +61,14 @@ Proof.
   fstart. fapply ((ax_induction (<< Free x, ∀' y, ∃' q r, (x == r ⊕ q ⊗ σ y) ∧ (r ≤ y)))).
   - fintros "y". fexists zero. fexists zero. fsplit.
     + frewrite (ax_mult_zero (σ y)). frewrite (ax_add_zero zero). fapply ax_refl.
-    + fexists y. fapply ax_add_zero.
+    + fexists y. fapply ax_sym. fapply ax_add_zero.
   - fintros "x" "IH" "y". fdestruct ("IH" y) as "[q [r [IH1 [k IH2]]]]".
     fassert (<< r == y ∨ (r == y → ⊥)) as "[H|H]" by fapply eq_dec.
     + fexists (σ q). fexists zero. fsplit.
       * frewrite (ax_add_zero (σ q ⊗ σ y)). frewrite (ax_mult_rec q (σ y)).
         frewrite (ax_add_rec (q ⊗ σ y) y). fapply ax_succ_congr.
         frewrite "IH1". frewrite "H". fapply ax_refl.
-      * fexists y. fapply ax_add_zero.
+      * fexists y. fapply ax_sym. fapply ax_add_zero.
     + fexists q. fexists (σ r). fsplit.
       * frewrite (ax_add_rec (q ⊗ σ y) r). fapply ax_succ_congr. ctx.
       * fapply (neq_le k r y); ctx.
@@ -78,11 +77,12 @@ Qed.
 Fact lt_S_split : BF ⊢ << ∀' x y, (x ≺ σ y) → ((x == y) ∨ (x ≺ y)).
 Proof.
   fstart. fintros "x" "y" "H". fdestruct "H" as "[k H]".
-  fassert (<< x ⊕ k == y) as "H2".
-  { fapply ax_succ_inj. frewrite <- (add_S_r x k). ctx. }
+  fassert (<< y == x ⊕ k) as "H2".
+  { fapply ax_succ_inj. frewrite "H". fapply ax_add_rec. }
   fdestruct (zero_or_succ k) as "[E|[k' E]]".
-  - fleft. frewrite <- "H2". frewrite "E". feapply ax_sym. fapply add_O_r.
-  - fright. fexists k'. frewrite <- "E". ctx.
+  - fleft. frewrite "H2". frewrite "E". fapply ax_sym. fapply add_O_r.
+  - fright. fexists k'. frewrite "H2". frewrite "E".
+    frewrite (add_S_r x k'). fapply ax_sym. fapply ax_add_rec.
 Qed.
 
 Lemma Euclid : BF ⊢ << ∀' d x, ∃' q r, (x == q ⊗ d ⊕ r) ∧ ((zero ≺ d) ↔ (r ≺ d)).
@@ -92,18 +92,17 @@ Proof.
     + frewrite (ax_mult_zero d). frewrite (ax_add_zero x). fapply ax_refl.
     + fsplit.
       * fintros "H". fexfalso. fdestruct "H" as "[k H]". fapply (S_O k).
-        feapply ax_trans. feapply ax_sym. fapply (ax_add_zero (σ k)).
-        feapply ax_trans. fapply "H". fapply "E".
+        frewrite <- (add_one_l k). frewrite <- "H". fapply "E".
       * fintros "H". fexfalso. fdestruct "H" as "[k H]". fapply (S_O (x ⊕ k)).
-        frewrite <- (add_S_r x k).
-        feapply ax_trans. fapply "H". fapply "E".
+        frewrite <- (ax_add_rec k x). frewrite <- "H". fapply "E".
   - fdestruct (division_theorem x d') as "[q [r [H1 [k H2]]]]".
     fexists q. fexists r. fsplit.
     + frewrite "E". frewrite (add_comm (q ⊗ σ d') r). ctx.
     + fsplit.
-      * fintros "?". fexists k. frewrite "E". frewrite (add_S_r r k).
+      * fintros "?". fexists k. frewrite "E". frewrite (ax_add_rec k r).
         fapply ax_succ_congr. ctx.
-      * fintros "?". fexists d'. frewrite "E". fapply ax_add_zero.
+      * fintros "?". fexists d'. frewrite "E".
+        frewrite (add_one_l d'). fapply ax_refl.
 Qed.
 
 Lemma Archemedian : BF ⊢ << ∀' x d, ∃' q, x ≺ σ q ⊗ σ d.
@@ -111,12 +110,13 @@ Proof.
   fstart. fintros "x" "d".
   fdestruct (division_theorem x d) as "[q [r [H1 [k H2]]]]".
   fexists q. fexists k.
-  frewrite "H1". frewrite (ax_mult_rec q (σ d)).
-  frewrite (add_comm r (q ⊗ σ d)).
-  frewrite (add_assoc (q ⊗ σ d) r (σ k)).
-  frewrite (add_S_r r k). frewrite "H2".
-  frewrite (add_comm (q ⊗ σ d) (σ d)).
-  fapply ax_refl.
+  frewrite (ax_mult_rec q (σ d)). frewrite (ax_add_rec k x).
+  frewrite "H1". frewrite "H2".
+  frewrite (ax_add_rec (q ⊗ σ (r ⊕ k)) (r ⊕ k)).
+  fapply ax_succ_congr.
+  frewrite (add_assoc r k (q ⊗ σ (r ⊕ k))).
+  frewrite (add_assoc r (q ⊗ σ (r ⊕ k)) k).
+  fapply ax_add_congr. fapply ax_refl. fapply add_comm.
 Qed.
 
 Lemma Euclid_unique : BF ⊢ << ∀' d q1 r1 q2 r2,
@@ -126,28 +126,24 @@ Proof.
   fdestruct (trichotomy q1 q2) as "[HT|[HT|HT]]".
   - fexfalso. fdestruct "HT" as "[k HK]".
     fapply (le_lt_absurd r1 d).
-    + fexists (k ⊗ d ⊕ r2). feapply ax_sym.
+    + fexists (k ⊗ d ⊕ r2).
       fapply (add_cancel_l (q1 ⊗ d) r1 (d ⊕ (k ⊗ d ⊕ r2))).
-      frewrite "HE". frewrite <- "HK".
-      frewrite (mul_add_distr_r q1 (σ k) d).
-      frewrite (ax_mult_rec k d).
-      frewrite (add_assoc (q1 ⊗ d) (d ⊕ k ⊗ d) r2).
-      frewrite (add_assoc d (k ⊗ d) r2).
-      fapply ax_refl.
+      frewrite "HE". frewrite "HK".
+      frewrite (mul_add_distr_r (σ q1) k d). frewrite (ax_mult_rec q1 d).
+      frewrite (add_assoc (d ⊕ q1 ⊗ d) (k ⊗ d) r2).
+      frewrite (add_comm d (q1 ⊗ d)). fapply add_assoc.
     + ctx.
   - fsplit. ctx.
     fapply (add_cancel_l (q1 ⊗ d) r1 r2).
     frewrite "HE". frewrite "HT". fapply ax_refl.
   - fexfalso. fdestruct "HT" as "[k HK]".
     fapply (le_lt_absurd r2 d).
-    + fexists (k ⊗ d ⊕ r1). feapply ax_sym.
+    + fexists (k ⊗ d ⊕ r1).
       fapply (add_cancel_l (q2 ⊗ d) r2 (d ⊕ (k ⊗ d ⊕ r1))).
-      frewrite <- "HE". frewrite <- "HK".
-      frewrite (mul_add_distr_r q2 (σ k) d).
-      frewrite (ax_mult_rec k d).
-      frewrite (add_assoc (q2 ⊗ d) (d ⊕ k ⊗ d) r1).
-      frewrite (add_assoc d (k ⊗ d) r1).
-      fapply ax_refl.
+      frewrite <- "HE". frewrite "HK".
+      frewrite (mul_add_distr_r (σ q2) k d). frewrite (ax_mult_rec q2 d).
+      frewrite (add_assoc (d ⊕ q2 ⊗ d) (k ⊗ d) r1).
+      frewrite (add_comm d (q2 ⊗ d)). fapply add_assoc.
     + ctx.
 Qed.
 
@@ -156,13 +152,9 @@ Proof.
   fstart. fintros "x" "y" "H1" "H2". fdestruct "H2" as "[k H2]".
   fdestruct (zero_or_succ k) as "[E|[k' E]]".
   - fexfalso. fdestruct "H1" as "[m H1]". fapply (S_O m).
-    feapply ax_trans. feapply ax_sym. fapply (ax_add_zero (σ m)).
-    feapply ax_trans. fapply "H1".
-    feapply ax_trans. fapply "H2".
-    frewrite "E". fapply mul_O_r.
-  - fexists (x ⊗ k'). feapply ax_sym.
-    feapply ax_trans. fapply "H2".
-    frewrite "E". fapply mul_S_r.
+    frewrite <- (add_one_l m). frewrite <- "H1".
+    frewrite "H2". frewrite "E". fapply mul_O_r.
+  - fexists (x ⊗ k'). frewrite "H2". frewrite "E". fapply mul_S_r.
 Qed.
 
 Fact divides_transitivity : BF ⊢ << ∀' b a c, (a <d b) → (b <d c) → (a <d c).

@@ -66,11 +66,17 @@ Next Obligation.
       fapply ax_sym. apply H1.
 Qed.
 
-(* Order relations:
-   [x ≤ y] := ∃ k, x + k = y   and   [x ≺ y] := ∃ k, x + S k = y. *)
-Definition leq a b := (∃' k, a ⊕ k == b)%hoas.
+(* Order relations.  These are the *library's* [PAle] / [PAlt] written in
+   HOAS: [x ≤ y] := ∃k. y = x + k and [x ≺ y] := ∃k. y = σx + k.  Keeping the
+   orientation and the placement of [σ] identical to [Arithmetics.Signature]
+   means the β development and the Rosser / Δ₀ development speak one order,
+   so their order theories are interchangeable and no bridge lemma is needed
+   between them.  (Do not "simplify" to [x ⊕ k == y]: that flips the equation
+   and [x ⊕ σ k] instead of [σ x ⊕ k] needs [add_succ_r], i.e. induction,
+   whereas [σ x ⊕ k == σ (x ⊕ k)] is Q's [ax_add_rec].) *)
+Definition leq a b := (∃' k, b == a ⊕ k)%hoas.
 Infix "≤" := leq (at level 40) : hoas_scope.
-Definition lt a b := (∃' k, a ⊕ σ k == b)%hoas.
+Definition lt a b := (∃' k, b == σ a ⊕ k)%hoas.
 Infix "≺" := lt (at level 40) : hoas_scope.
 
 (** ** Object-level definitions
@@ -137,7 +143,7 @@ Definition BF :=
   (* division_theorem (Euclid, in Division.v) *)
   ax_induction (<< Free x, ∀' y, ∃' q r, (x == r ⊕ q ⊗ σ y) ∧ (r ≤ y)) ::
   (* neq_le (in Division.v) *)
-  ax_induction (<< Free k, ∀' r y, ¬ (r == y) → (r ⊕ k == y) → (∃' k', σ r ⊕ k' == y)) ::
+  ax_induction (<< Free k, ∀' r y, ¬ (r == y) → (y == r ⊕ k) → (∃' k', y == σ r ⊕ k')) ::
   ax_induction (<< Free x, ∀' y z, (x ⊕ y) ⊕ z == x ⊕ (y ⊕ z)) ::
   ax_induction (<< Free x, x ⊗ zero == zero) ::
   ax_induction (<< Free x, ∀' y, x ⊗ σ y == x ⊕ x ⊗ y) ::
@@ -328,32 +334,33 @@ Qed.
 
 Lemma lt_le : BF ⊢ << ∀' x y, (x ≺ y) → (x ≤ y).
 Proof.
-  fstart. fintros "x" "y" "H". fdestruct "H" as "[k H]". fexists (σ k). ctx.
+  fstart. fintros "x" "y" "H". fdestruct "H" as "[k H]". fexists (σ k).
+  frewrite (add_S_r x k). frewrite <- (ax_add_rec k x). ctx.
 Qed.
 
 Lemma le_refl : BF ⊢ << ∀' x, x ≤ x.
-Proof. fstart. fintros "x". fexists zero. fapply add_O_r. Qed.
+Proof. fstart. fintros "x". fexists zero. fapply ax_sym. fapply add_O_r. Qed.
 
 Lemma pos_S : BF ⊢ << ∀' x, zero ≺ σ x.
-Proof. fstart. fintros "x". fexists x. fapply ax_add_zero. Qed.
+Proof.
+  fstart. fintros "x". fexists x.
+  frewrite (ax_add_rec x zero). frewrite (ax_add_zero x). fapply ax_refl.
+Qed.
 
 Lemma lt_S_diag : BF ⊢ << ∀' x, x ≺ σ x.
-Proof.
-  fstart. fintros "x". fexists zero. frewrite (add_S_r x zero).
-  frewrite (add_O_r x). fapply ax_refl.
-Qed.
+Proof. fstart. fintros "x". fexists zero. fapply ax_sym. fapply add_O_r. Qed.
 
 Lemma le_trans : BF ⊢ << ∀' x y z, (x ≤ y) → (y ≤ z) → (x ≤ z).
 Proof.
   fstart. fintros "x" "y" "z" "H1" "H2".
   fdestruct "H1" as "[k H1]". fdestruct "H2" as "[l H2]".
-  fexists (k ⊕ l). frewrite <- (add_assoc x k l). frewrite "H1". ctx.
+  fexists (k ⊕ l). frewrite "H2". frewrite "H1". fapply add_assoc.
 Qed.
 
 Lemma lt_S_mono : BF ⊢ << ∀' x y, (x ≺ y) → (σ x ≺ σ y).
 Proof.
   fstart. fintros "x" "y" "H". fdestruct "H" as "[k H]". fexists k.
-  frewrite (ax_add_rec (σ k) x). fapply ax_succ_congr. ctx.
+  frewrite "H". fapply ax_sym. fapply ax_add_rec.
 Qed.
 
 Lemma trichotomy : BF ⊢ << ∀' x y, (x ≺ y) ∨ ((x == y) ∨ (y ≺ x)).
@@ -361,22 +368,25 @@ Proof.
   fstart. fapply ((ax_induction (<< Free x, ∀' y, (x ≺ y) ∨ ((x == y) ∨ (y ≺ x))))).
   - fintros "y". fdestruct (zero_or_succ y) as "[E|[y' E]]".
     + fright. fleft. feapply ax_sym. ctx.
-    + fleft. fexists y'. frewrite "E". fapply ax_add_zero.
+    + fleft. fexists y'. frewrite "E".
+      frewrite (ax_add_rec y' zero). frewrite (ax_add_zero y'). fapply ax_refl.
   - fintros "x" "IH" "y". fdestruct (zero_or_succ y) as "[E|[y' E]]".
-    + fright. fright. fexists x. frewrite "E". fapply ax_add_zero.
+    + fright. fright. fexists x. frewrite "E".
+      frewrite (ax_add_rec x zero). frewrite (ax_add_zero x). fapply ax_refl.
     + fdestruct ("IH" y') as "[H|[H|H]]".
       * fleft. fdestruct "H" as "[k H]". fexists k. frewrite "E".
-        frewrite (ax_add_rec (σ k) x). fapply ax_succ_congr. ctx.
+        frewrite "H". fapply ax_sym. fapply ax_add_rec.
       * fright. fleft. frewrite "E". fapply ax_succ_congr. ctx.
       * fright. fright. fdestruct "H" as "[k H]". fexists k. frewrite "E".
-        frewrite (ax_add_rec (σ k) y'). fapply ax_succ_congr. ctx.
+        frewrite "H". fapply ax_sym. fapply ax_add_rec.
 Qed.
 
 Lemma lt_irrefl : BF ⊢ << ∀' x, ¬ (x ≺ x).
 Proof.
   fstart. fintros "x" "H". fdestruct "H" as "[k H]".
   fapply (S_O k). fapply (add_cancel_l x (σ k) zero).
-  frewrite (add_O_r x). ctx.
+  frewrite (add_O_r x). frewrite (add_S_r x k).
+  frewrite <- (ax_add_rec k x). fapply ax_sym. ctx.
 Qed.
 
 Lemma le_lt_absurd : BF ⊢ << ∀' x y, (y ≤ x) → (x ≺ y) → ⊥.
@@ -386,7 +396,8 @@ Proof.
   fapply (S_O (u ⊕ j)). frewrite <- (add_S_r u j).
   fapply (add_cancel_l y (u ⊕ σ j) zero).
   frewrite (add_O_r y). frewrite <- (add_assoc y u (σ j)).
-  frewrite "H1". ctx.
+  frewrite <- "H1". frewrite (add_S_r x j).
+  frewrite <- (ax_add_rec j x). fapply ax_sym. ctx.
 Qed.
 
 Lemma le_add_r : BF ⊢ << ∀' x y, x ≤ x ⊕ y.
@@ -399,23 +410,30 @@ Lemma lt_le_trans : BF ⊢ << ∀' x y z, (x ≺ y) → (y ≤ z) → (x ≺ z).
 Proof.
   fstart. fintros "x" "y" "z" "H1" "H2".
   fdestruct "H1" as "[k H1]". fdestruct "H2" as "[l H2]".
-  fexists (k ⊕ l). frewrite <- (ax_add_rec l k).
-  frewrite <- (add_assoc x (σ k) l). frewrite "H1". ctx.
+  fexists (k ⊕ l). frewrite "H2". frewrite "H1". fapply add_assoc.
 Qed.
 
 Lemma le_lt_trans : BF ⊢ << ∀' x y z, (x ≤ y) → (y ≺ z) → (x ≺ z).
 Proof.
   fstart. fintros "x" "y" "z" "H1" "H2".
   fdestruct "H1" as "[k H1]". fdestruct "H2" as "[l H2]".
-  fexists (k ⊕ l). frewrite <- (add_S_r k l).
-  frewrite <- (add_assoc x k (σ l)). frewrite "H1". ctx.
+  fexists (k ⊕ l). frewrite "H2". frewrite "H1".
+  frewrite (ax_add_rec l (x ⊕ k)). frewrite (ax_add_rec (k ⊕ l) x).
+  fapply ax_succ_congr. fapply add_assoc.
+Qed.
+
+(* With the library's orientation, [zero ≺ n] reads [∃m. n == one ⊕ m], so
+   this little lemma is what turns a positivity hypothesis into a successor. *)
+Lemma add_one_l : BF ⊢ << ∀' m, one ⊕ m == σ m.
+Proof.
+  fstart. fintros "m". frewrite (ax_add_rec m zero).
+  frewrite (ax_add_zero m). fapply ax_refl.
 Qed.
 
 Lemma le_mul_r : BF ⊢ << ∀' x n, (zero ≺ n) → (x ≤ x ⊗ n).
 Proof.
   fstart. fintros "x" "n" "H". fdestruct "H" as "[m H]".
-  fexists (x ⊗ m). frewrite <- "H". frewrite (ax_add_zero (σ m)).
-  frewrite (mul_S_r x m). fapply ax_refl.
+  fexists (x ⊗ m). frewrite "H". frewrite (add_one_l m). fapply mul_S_r.
 Qed.
 
 Lemma mul_1_l : BF ⊢ << ∀' x, one ⊗ x == x.
@@ -427,8 +445,7 @@ Qed.
 Lemma le_mul_l : BF ⊢ << ∀' x n, (zero ≺ n) → (x ≤ n ⊗ x).
 Proof.
   fstart. fintros "x" "n" "H". fdestruct "H" as "[m H]".
-  fexists (m ⊗ x). frewrite <- "H". frewrite (ax_add_zero (σ m)).
-  frewrite (ax_mult_rec m x). fapply ax_refl.
+  fexists (m ⊗ x). frewrite "H". frewrite (add_one_l m). fapply ax_mult_rec.
 Qed.
 
 Lemma mul_1_r : BF ⊢ << ∀' x, x ⊗ one == x.
@@ -449,16 +466,16 @@ Qed.
 Lemma lt_S_le : BF ⊢ << ∀' x y, (x ≺ σ y) → (x ≤ y).
 Proof.
   fstart. fintros "x" "y" "H". fdestruct "H" as "[k H]". fexists k.
-  fapply ax_succ_inj. frewrite <- (add_S_r x k). ctx.
+  fapply ax_succ_inj. frewrite "H". fapply ax_add_rec.
 Qed.
 
 Lemma mul_pos : BF ⊢ << ∀' a b, (zero ≺ a) → (zero ≺ b) → (zero ≺ a ⊗ b).
 Proof.
   fstart. fintros "a" "b" "H1" "H2".
   fdestruct "H1" as "[a' H1]". fdestruct "H2" as "[b' H2]".
-  fexists (b' ⊕ a' ⊗ σ b'). frewrite <- "H1". frewrite <- "H2".
-  frewrite (ax_add_zero (σ a')). frewrite (ax_add_zero (σ b')).
-  frewrite (ax_add_zero (σ (b' ⊕ a' ⊗ σ b'))).
+  fexists (b' ⊕ a' ⊗ σ b'). frewrite "H1". frewrite "H2".
+  frewrite (add_one_l a'). frewrite (add_one_l b').
+  frewrite (add_one_l (b' ⊕ a' ⊗ σ b')).
   frewrite (ax_mult_rec a' (σ b')).
   frewrite (ax_add_rec (a' ⊗ σ b') b').
   fapply ax_refl.
@@ -466,7 +483,7 @@ Qed.
 
 Lemma pos_add_1 : BF ⊢ << ∀' x, zero ≺ x ⊕ one.
 Proof.
-  fstart. fintros "x". fexists x. frewrite (ax_add_zero (σ x)).
+  fstart. fintros "x". fexists x. frewrite (add_one_l x).
   frewrite (add_S_r x zero). frewrite (add_O_r x). fapply ax_refl.
 Qed.
 
@@ -551,7 +568,7 @@ Lemma neq_O_pos : BF ⊢ << ∀' x, (¬ (x == zero)) → (zero ≺ x).
 Proof.
   fstart. fintros "x" "H". fdestruct (zero_or_succ x) as "[E|[x' E]]".
   - fexfalso. fapply "H". ctx.
-  - fexists x'. frewrite "E". fapply ax_add_zero.
+  - fexists x'. frewrite "E". frewrite (add_one_l x'). fapply ax_refl.
 Qed.
 
 Lemma add_shuffle : BF ⊢ << ∀' a b c d, ((a ⊕ b) ⊕ c) ⊕ d == (a ⊕ c) ⊕ (b ⊕ d).
@@ -569,7 +586,7 @@ Qed.
 Lemma nlt_O : BF ⊢ << ∀' x, ¬ (x ≺ zero).
 Proof.
   fstart. fintros "x" "H". fdestruct "H" as "[k H]".
-  fapply (S_O (x ⊕ k)). frewrite <- (add_S_r x k). ctx.
+  fapply (S_O (x ⊕ k)). frewrite <- (ax_add_rec k x). fapply ax_sym. ctx.
 Qed.
 
 Lemma lt_trans : BF ⊢ << ∀' x y z, (x ≺ y) → (y ≺ z) → (x ≺ z).
@@ -580,14 +597,13 @@ Qed.
 
 Lemma lt_le_S : BF ⊢ << ∀' x y, (x ≺ y) → (σ x ≤ y).
 Proof.
-  fstart. fintros "x" "y" "H". fdestruct "H" as "[q H]". fexists q.
-  frewrite (ax_add_rec q x). frewrite <- (add_S_r x q). ctx.
+  (* [σ x ≤ y] and [x ≺ y] are now the *same* formula. *)
+  fstart. fintros "x" "y" "H". fdestruct "H" as "[q H]". fexists q. ctx.
 Qed.
 
 Lemma lt_of_S_le : BF ⊢ << ∀' x y, (σ x ≤ y) → (x ≺ y).
 Proof.
-  fstart. fintros "x" "y" "H". fdestruct "H" as "[q H]". fexists q.
-  frewrite (add_S_r x q). frewrite <- (ax_add_rec q x). ctx.
+  fstart. fintros "x" "y" "H". fdestruct "H" as "[q H]". fexists q. ctx.
 Qed.
 
 Lemma le_S_l : BF ⊢ << ∀' x y, (σ x ≤ y) → (x ≤ y).
@@ -598,7 +614,7 @@ Qed.
 Lemma le_lt_S : BF ⊢ << ∀' x y, (x ≤ y) → (x ≺ σ y).
 Proof.
   fstart. fintros "x" "y" "H". fdestruct "H" as "[k H]". fexists k.
-  frewrite (add_S_r x k). fapply ax_succ_congr. ctx.
+  frewrite "H". fapply ax_sym. fapply ax_add_rec.
 Qed.
 
 End Arithmetic.
