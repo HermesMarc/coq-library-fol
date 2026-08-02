@@ -111,6 +111,7 @@ ConstructiveTennenbaum/BetaToPA.v
 ConstructiveTennenbaum/Delta0Kernels.v
 ConstructiveTennenbaum/BetaCollection.v
 ConstructiveTennenbaum/Theorem3.v
+ConstructiveTennenbaum/Theorem4.v
 
 ModelTheory/DCPre.v
 ModelTheory/LogicalPrinciples.v
