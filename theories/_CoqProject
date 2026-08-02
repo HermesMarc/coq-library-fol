@@ -104,6 +104,8 @@ Tennenbaum/HA_insep.v
 Tennenbaum/Variants.v
 Tennenbaum/Abstract_coding.v
 
+ConstructiveTennenbaum/Delta0.v
+
 ModelTheory/DCPre.v
 ModelTheory/LogicalPrinciples.v
 ModelTheory/UpwardLS.v
