@@ -109,6 +109,7 @@ ConstructiveTennenbaum/Delta0_dec.v
 ConstructiveTennenbaum/BoundedRosser.v
 ConstructiveTennenbaum/BetaToPA.v
 ConstructiveTennenbaum/Delta0Kernels.v
+ConstructiveTennenbaum/BetaCollection.v
 
 ModelTheory/DCPre.v
 ModelTheory/LogicalPrinciples.v
